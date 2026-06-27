@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+yt-dlp
+ytmusicapi
+mutagen
+requests
+PyJWT
+python-multipart
+pydantic-settings

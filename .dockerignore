@@ -1,0 +1,20 @@
+# Python
+**/__pycache__/
+**/*.pyc
+backend/.venv/
+backend/venv/
+
+# Node / frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# Runtime data & secrets
+data/
+.env
+
+# Git / IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+**/*.md

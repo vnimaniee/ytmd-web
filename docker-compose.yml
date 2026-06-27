@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: yt-music-downloader-web
+    container_name: yt-music-downloader-web
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      # Per-job temp working dir. Ephemeral by nature (files are deleted after
+      # delivery / TTL), but mounting it keeps container writes off the layer fs.
+      - ./data:/app/data
+    restart: unless-stopped

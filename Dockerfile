@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+
+# ---- 1) Build the React SPA -------------------------------------------------
+FROM node:20-slim AS frontend
+WORKDIR /fe
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build                       # -> /fe/dist
+
+# ---- 2) Python runtime ------------------------------------------------------
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# ffmpeg is required by yt-dlp for audio extraction/conversion.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY backend/requirements.txt ./
+RUN pip install -r requirements.txt
+
+COPY backend/app ./app
+# Built SPA served by FastAPI as static files (see app/main.py).
+COPY --from=frontend /fe/dist ./static
+
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

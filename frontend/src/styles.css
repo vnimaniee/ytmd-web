@@ -1,0 +1,242 @@
+:root {
+  --bg: #16181d;
+  --panel: #1e2127;
+  --panel-2: #262a32;
+  --border: #333842;
+  --text: #e6e8ec;
+  --muted: #9aa0aa;
+  --accent: #e23744;
+  --accent-2: #c92d39;
+  --ok: #3fae6b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+button:hover:not(:disabled) { background: var(--accent-2); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover:not(:disabled) { background: var(--panel-2); }
+.btn-link { color: var(--accent); align-self: center; }
+
+input, select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+input:focus, select:focus { outline: 1px solid var(--accent); }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.center { display: flex; align-items: center; justify-content: center; height: 100%; }
+.muted { color: var(--muted); }
+
+/* ---- App shell ---- */
+.app { display: flex; flex-direction: column; height: 100%; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 16px; margin: 0; }
+.topbar-right { display: flex; gap: 10px; align-items: center; }
+
+.error-banner {
+  background: #3a1d20;
+  color: #ffb3b9;
+  border-bottom: 1px solid var(--accent-2);
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.9fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  min-height: 0;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.left { gap: 10px; }
+.right { gap: 10px; }
+
+/* ---- Search ---- */
+.searchbar { display: flex; gap: 8px; }
+.searchbar input { flex: 1; }
+
+/* ---- Tables ---- */
+.results, .tracklist { overflow: auto; flex: 1; min-height: 0; }
+.tracklist { flex: 0 1 auto; max-height: 40vh; }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel-2);
+  text-align: left;
+  padding: 8px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+tbody td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 0;
+}
+.results tbody tr { cursor: pointer; }
+.results tbody tr:hover { background: var(--panel-2); }
+.results tbody tr.selected { background: #33272a; }
+.col-dur { width: 1%; white-space: nowrap; }
+.col-year, .col-type { width: 1%; min-width: 6em; white-space: nowrap; }
+.col-check { width: 36px; text-align: center; }
+.col-num { width: 1%; min-width: 2.5em; white-space: nowrap; text-align: center; color: var(--muted); }
+.tracklist tr.disabled td { color: var(--muted); }
+input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* ---- Album details ---- */
+.album-details { text-align: center; }
+.album-art {
+  width: 260px;
+  height: 260px;
+  max-width: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.album-art-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.album-art-actions .art-quality {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.album-art-actions button { font-size: 13px; padding: 6px 12px; }
+.album-art.placeholder {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--panel-2); color: var(--muted); margin: 0 auto;
+}
+.album-title { margin: 10px 0 4px; font-size: 18px; }
+.album-artist { color: var(--text); }
+.album-year { color: var(--muted); }
+.warn { margin-top: 8px; color: #f0b35b; }
+
+/* ---- Download controls ---- */
+.download-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.download-controls button { margin-left: auto; }
+
+/* ---- Login ---- */
+.login-wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+.login-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.login-card h1 { font-size: 18px; text-align: center; margin: 0 0 6px; }
+.err { color: #ff8a93; font-size: 13px; }
+
+/* ---- Progress modal ---- */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+}
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  width: 460px;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal h3 { margin: 0; }
+.progress-bar {
+  height: 14px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.progress-label { color: var(--muted); font-size: 13px; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; }
+.modal-actions .ok { color: var(--ok); }
+.err-detail {
+  background: #11131a;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  max-height: 200px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+}
