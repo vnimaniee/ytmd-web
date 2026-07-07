@@ -51,6 +51,8 @@ export const api = {
     req(`/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
   album: (browseId: string, lang: string) =>
     req(`/album/${encodeURIComponent(browseId)}?lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
+  resolve: (url: string, lang: string) =>
+    req(`/resolve?url=${encodeURIComponent(url)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
   startDownload: (body: unknown) =>
     req('/download', { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json()),
   cancel: (jobId: string) => req(`/download/${jobId}/cancel`, { method: 'POST' }).then((r) => r.json()),

@@ -14,9 +14,10 @@ const resources = {
         error: 'Invalid username or password.',
       },
       search: {
-        placeholder: 'Enter album name to search...',
+        placeholder: 'Album name, or paste a YT Music link / ID...',
         button: 'Search',
         searching: 'Searching...',
+        resolveError: 'Could not load an album from that link or ID.',
       },
       table: { title: 'Title', artist: 'Artist', year: 'Year', type: 'Type', duration: 'Duration' },
       album: {
@@ -55,9 +56,10 @@ const resources = {
         error: '아이디 또는 비밀번호가 올바르지 않습니다.',
       },
       search: {
-        placeholder: '검색할 앨범 이름을 입력하세요...',
+        placeholder: '앨범 이름, 또는 YT Music 링크 / ID 붙여넣기...',
         button: '검색',
         searching: '검색 중...',
+        resolveError: '해당 링크 또는 ID에서 앨범을 불러올 수 없습니다.',
       },
       table: { title: '제목', artist: '아티스트', year: '연도', type: '유형', duration: '길이' },
       album: {

@@ -61,6 +61,58 @@ def get_album_details(browse_id: str, language: str | None = None):
         return None
 
 
+def resolve_album_browse_id(url_or_id: str, language: str | None = None) -> str | None:
+    """Resolve a pasted YouTube Music URL/ID into an album browseId (MPRE...).
+
+    Single-track singles are excluded from YT Music's album-search results, so
+    they can't be found via the normal search flow. This lets a user paste a
+    link/ID instead, which we turn into an album browseId and feed into the
+    existing /api/album + download path.
+
+    Handles, in order of preference:
+      - an MPRE album browseId (from a /browse/ URL or pasted bare)
+      - an OLAK5uy_ album playlist id (from a ?list= / playlist URL) -> get_album_browse_id
+      - a bare watch URL/videoId (no list) -> best-effort album lookup via watch playlist
+
+    Returns the browseId, or None if nothing resolvable was found.
+    """
+    if not url_or_id:
+        return None
+    text = url_or_id.strip()
+
+    # 1) MPRE album browseId, e.g. https://music.youtube.com/browse/MPREb_xxx or pasted bare
+    m = re.search(r'MPRE[\w-]+', text)
+    if m:
+        return m.group(0)
+
+    # 2) OLAK album-playlist id, e.g. ?list=OLAK5uy_xxx (playlist or watch URL)
+    m = re.search(r'OLAK5uy_[\w-]+', text)
+    if m:
+        olak = m.group(0)
+        try:
+            return get_client(language).get_album_browse_id(olak)
+        except Exception as e:
+            logger.error(f"Error resolving album browseId from playlist {olak}: {e}")
+            return None
+
+    # 3) bare watch URL/videoId (no list param) -> best-effort lookup of the song's album
+    m = re.search(r'(?:[?&]v=|youtu\.be/|/watch/)([\w-]{11})', text)
+    if not m and re.fullmatch(r'[\w-]{11}', text):
+        m = re.fullmatch(r'[\w-]{11}', text)
+    if m:
+        video_id = m.group(1) if m.re.groups else m.group(0)
+        try:
+            watch = get_client(language).get_watch_playlist(videoId=video_id, limit=1)
+            tracks = watch.get("tracks") or []
+            album = (tracks[0].get("album") if tracks else None) or {}
+            return album.get("id")
+        except Exception as e:
+            logger.error(f"Error resolving album browseId from videoId {video_id}: {e}")
+            return None
+
+    return None
+
+
 def clean_search_results(results):
     """Normalise raw album search results into flat rows for the UI.
 

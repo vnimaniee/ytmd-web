@@ -14,6 +14,7 @@ export default function SearchBar() {
   const setLang = useStore((s) => s.setLang)
   const setResults = useStore((s) => s.setResults)
   const setAlbum = useStore((s) => s.setAlbum)
+  const setLoadingAlbum = useStore((s) => s.setLoadingAlbum)
   const setError = useStore((s) => s.setError)
 
   const [q, setQ] = useState('')
@@ -29,13 +30,42 @@ export default function SearchBar() {
       .catch(() => {})
   }, [])
 
+  // A pasted YT Music link or raw album/playlist/video id. Single-track singles
+  // are missing from album search, so we let users reach them by link/id and
+  // reuse the normal album -> download flow via /api/resolve.
+  const looksLikeUrlOrId = (s: string) =>
+    /music\.youtube\.com|youtu\.?be|^MPRE[\w-]+$|OLAK5uy_/.test(s)
+
+  const loadByUrlOrId = async (value: string) => {
+    setSearching(true)
+    setError(null)
+    setResults([])
+    setAlbum(null, null)
+    setLoadingAlbum(true)
+    try {
+      const { browseId } = await api.resolve(value, lang)
+      const album = await api.album(browseId, lang)
+      setAlbum(album, browseId)
+    } catch (e) {
+      setError((e as Error).message || t('search.resolveError'))
+    } finally {
+      setLoadingAlbum(false)
+      setSearching(false)
+    }
+  }
+
   const doSearch = async () => {
-    if (!q.trim()) return
+    const value = q.trim()
+    if (!value) return
+    if (looksLikeUrlOrId(value)) {
+      loadByUrlOrId(value)
+      return
+    }
     setSearching(true)
     setError(null)
     setAlbum(null, null)
     try {
-      const r = await api.search(q.trim(), lang)
+      const r = await api.search(value, lang)
       setResults(r.results || [])
     } catch (e) {
       setError((e as Error).message || 'Search failed')

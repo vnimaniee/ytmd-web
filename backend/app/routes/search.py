@@ -6,6 +6,7 @@ from ..youtube_music import (
     search_albums,
     get_album_details,
     clean_search_results,
+    resolve_album_browse_id,
     supported_lang,
 )
 
@@ -27,6 +28,22 @@ def search(q: str = Query(..., min_length=1), lang: str | None = None):
         logger.error(f"Search failed: {e}")
         raise HTTPException(status_code=502, detail="Search failed")
     return {"results": clean_search_results(raw)}
+
+
+@router.get("/resolve")
+def resolve(url: str = Query(..., min_length=1), lang: str | None = None):
+    """Resolve a pasted YT Music URL/ID into an album browseId.
+
+    Lets users reach single-track singles (which YT Music omits from album
+    search) by pasting a link/ID, then reusing the normal album/download flow.
+    """
+    browse_id = resolve_album_browse_id(url, lang)
+    if not browse_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not resolve a YouTube Music album from the input",
+        )
+    return {"browseId": browse_id}
 
 
 @router.get("/album/{browse_id}")
