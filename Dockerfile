@@ -15,6 +15,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 # ffmpeg is required by yt-dlp for audio extraction/conversion.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
