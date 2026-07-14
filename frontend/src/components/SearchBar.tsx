@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useStore } from '../store'
+import { useStore, type SearchMode } from '../store'
 import { api } from '../api/client'
 
 const FALLBACK_LANGS = [
@@ -12,7 +12,11 @@ export default function SearchBar() {
   const { t } = useTranslation()
   const lang = useStore((s) => s.lang)
   const setLang = useStore((s) => s.setLang)
+  const mode = useStore((s) => s.mode)
+  const setMode = useStore((s) => s.setMode)
   const setResults = useStore((s) => s.setResults)
+  const setArtists = useStore((s) => s.setArtists)
+  const setSelectedArtistId = useStore((s) => s.setSelectedArtistId)
   const setAlbum = useStore((s) => s.setAlbum)
   const setLoadingAlbum = useStore((s) => s.setLoadingAlbum)
   const setError = useStore((s) => s.setError)
@@ -30,6 +34,20 @@ export default function SearchBar() {
       .catch(() => {})
   }, [])
 
+  const clearResults = () => {
+    setResults([])
+    setArtists([])
+    setSelectedArtistId(null)
+    setAlbum(null, null)
+  }
+
+  const switchMode = (m: SearchMode) => {
+    if (m === mode) return
+    setMode(m)
+    clearResults()
+    setError(null)
+  }
+
   // A pasted YT Music link or raw album/playlist/video id. Single-track singles
   // are missing from album search, so we let users reach them by link/id and
   // reuse the normal album -> download flow via /api/resolve.
@@ -39,8 +57,7 @@ export default function SearchBar() {
   const loadByUrlOrId = async (value: string) => {
     setSearching(true)
     setError(null)
-    setResults([])
-    setAlbum(null, null)
+    clearResults()
     setLoadingAlbum(true)
     try {
       const { browseId } = await api.resolve(value, lang)
@@ -63,13 +80,17 @@ export default function SearchBar() {
     }
     setSearching(true)
     setError(null)
-    setAlbum(null, null)
+    clearResults()
     try {
-      const r = await api.search(value, lang)
-      setResults(r.results || [])
+      if (mode === 'artist') {
+        const r = await api.artists(value, lang)
+        setArtists(r.results || [])
+      } else {
+        const r = await api.search(value, lang)
+        setResults(r.results || [])
+      }
     } catch (e) {
       setError((e as Error).message || 'Search failed')
-      setResults([])
     } finally {
       setSearching(false)
     }
@@ -80,23 +101,44 @@ export default function SearchBar() {
   }
 
   return (
-    <div className="searchbar">
-      <input
-        value={q}
-        placeholder={t('search.placeholder')}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={onKey}
-      />
-      <select value={lang} onChange={(e) => setLang(e.target.value)} title="Search language">
-        {langs.map((l) => (
-          <option key={l} value={l}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <button onClick={doSearch} disabled={searching}>
-        {searching ? t('search.searching') : t('search.button')}
-      </button>
+    <div className="searchbar-wrap">
+      <div className="search-modes" role="tablist">
+        <button
+          role="tab"
+          aria-selected={mode === 'album'}
+          className={mode === 'album' ? 'active' : ''}
+          onClick={() => switchMode('album')}
+        >
+          {t('search.modeAlbum')}
+        </button>
+        <button
+          role="tab"
+          aria-selected={mode === 'artist'}
+          className={mode === 'artist' ? 'active' : ''}
+          onClick={() => switchMode('artist')}
+        >
+          {t('search.modeArtist')}
+        </button>
+      </div>
+      <div className="searchbar">
+        <input
+          value={q}
+          placeholder={mode === 'artist' ? t('search.artistPlaceholder') : t('search.placeholder')}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={onKey}
+        />
+        <select value={lang} onChange={(e) => setLang(e.target.value)} title="Search language">
+          {langs.map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <button onClick={doSearch} disabled={searching}>
+          {searching ? t('search.searching') : t('search.button')}
+        </button>
+      </div>
+      {mode === 'album' && <p className="search-hint">{t('search.singleHint')}</p>}
     </div>
   )
 }

@@ -4,8 +4,11 @@ from fastapi import APIRouter, Query, HTTPException
 
 from ..youtube_music import (
     search_albums,
+    search_artists,
     get_album_details,
+    get_artist_discography,
     clean_search_results,
+    clean_artist_results,
     resolve_album_browse_id,
     supported_lang,
 )
@@ -28,6 +31,26 @@ def search(q: str = Query(..., min_length=1), lang: str | None = None):
         logger.error(f"Search failed: {e}")
         raise HTTPException(status_code=502, detail="Search failed")
     return {"results": clean_search_results(raw)}
+
+
+@router.get("/artists")
+def artists(q: str = Query(..., min_length=1), lang: str | None = None):
+    """Search for artists (used by the separate 'artist search' mode)."""
+    try:
+        raw = search_artists(q, lang)
+    except Exception as e:
+        logger.error(f"Artist search failed: {e}")
+        raise HTTPException(status_code=502, detail="Artist search failed")
+    return {"results": clean_artist_results(raw)}
+
+
+@router.get("/artist/{channel_id}/albums")
+def artist_albums(channel_id: str, lang: str | None = None):
+    """Full discography (albums + singles) for an artist.
+
+    Surfaces 1-track singles that YT Music's album search omits.
+    """
+    return {"results": get_artist_discography(channel_id, lang)}
 
 
 @router.get("/resolve")

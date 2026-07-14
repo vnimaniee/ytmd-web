@@ -50,6 +50,12 @@ export const api = {
   languages: () => req('/languages').then((r) => r.json()),
   search: (q: string, lang: string) =>
     req(`/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
+  artists: (q: string, lang: string) =>
+    req(`/artists?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
+  artistAlbums: (channelId: string, lang: string) =>
+    req(`/artist/${encodeURIComponent(channelId)}/albums?lang=${encodeURIComponent(lang)}`).then((r) =>
+      r.json(),
+    ),
   album: (browseId: string, lang: string) =>
     req(`/album/${encodeURIComponent(browseId)}?lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
   resolve: (url: string, lang: string) =>

@@ -49,6 +49,90 @@ def search_albums(query: str, language: str | None = None):
     return get_client(language).search(query, filter="albums", limit=50)
 
 
+def search_artists(query: str, language: str | None = None):
+    """Search for artists. Returns the raw ytmusicapi result list."""
+    if not query:
+        return []
+    logger.debug(f"Searching artists with query={query!r} lang={language!r}")
+    return get_client(language).search(query, filter="artists", limit=20)
+
+
+def _year_prefix(text: str | None) -> str | None:
+    """Pull a leading 4-digit year out of a string like '2021년' / '2021'."""
+    m = re.match(r'(\d{4})', text or '')
+    return m.group(1) if m else None
+
+
+def _clean_discography_item(item, section_key, artist_name, language):
+    """Normalise one artist-discography entry into a search-result row.
+
+    Entry layout differs by data source:
+      - inline get_artist() cards (section not paginated): `type` holds the
+        release year (e.g. '2021년') and `artists` is empty.
+      - get_artist_albums() results (section paginated): `type` is the real,
+        localised type ('앨범'/'싱글'/'EP') and the year hides in
+        `artists[0]['name']` (e.g. '2025년').
+    So we read the year from either place, and only fall back to the section
+    name for the type label when `type` was actually the year (inline card).
+    """
+    raw_type = item.get("type")
+    artists = item.get("artists") or []
+    year = (_year_prefix(artists[0].get("name")) if artists else None) or _year_prefix(raw_type)
+
+    if raw_type and not _year_prefix(raw_type):
+        type_label = raw_type  # real localised type from get_artist_albums
+    else:
+        ko = (language or "").startswith("ko")
+        type_label = ("싱글" if ko else "Single") if section_key == "singles" else ("앨범" if ko else "Album")
+
+    return {
+        'browseId': item.get('browseId'),
+        'title': item.get('title', 'N/A'),
+        'artists': artist_name,
+        'year': year or 'N/A',
+        'type': type_label,
+    }
+
+
+def get_artist_discography(channel_id: str, language: str | None = None):
+    """Return an artist's full album + single releases as flat search rows.
+
+    1-track singles are excluded from YT Music's album search, but they DO appear
+    in an artist's discography (browse endpoints), which work unauthenticated.
+    So searching an artist and browsing their releases surfaces those singles.
+    Rows match clean_search_results() output. Empty list on failure.
+    """
+    if not channel_id:
+        return []
+    client = get_client(language)
+    try:
+        artist = client.get_artist(channel_id)
+    except Exception as e:
+        logger.error(f"Error getting artist {channel_id}: {e}")
+        return []
+
+    artist_name = artist.get("name") or "N/A"
+    rows = []
+    seen = set()
+    # Albums first, then singles (singles include the 1-track releases we want).
+    for section_key in ("albums", "singles"):
+        section = artist.get(section_key) or {}
+        results = section.get("results") or []
+        # A "more" browseId+params means the inline results are truncated; fetch all.
+        if section.get("browseId") and section.get("params"):
+            try:
+                results = client.get_artist_albums(section["browseId"], section["params"])
+            except Exception as e:
+                logger.error(f"Error getting full {section_key} for {channel_id}: {e}")
+        for item in results:
+            bid = item.get("browseId")
+            if not bid or bid in seen:
+                continue
+            seen.add(bid)
+            rows.append(_clean_discography_item(item, section_key, artist_name, language))
+    return rows
+
+
 def get_album_details(browse_id: str, language: str | None = None):
     """Get full album details by browseId. Returns None on failure."""
     if not browse_id:
@@ -143,5 +227,21 @@ def clean_search_results(results):
             'artists': artists,
             'year': str(year) if year else 'N/A',
             'type': album_type or 'N/A',
+        })
+    return cleaned
+
+
+def clean_artist_results(results):
+    """Normalise raw artist search results into flat rows for the UI."""
+    cleaned = []
+    for artist in results or []:
+        browse_id = artist.get('browseId')
+        if not browse_id:
+            continue
+        thumbs = artist.get('thumbnails') or []
+        cleaned.append({
+            'browseId': browse_id,
+            'name': artist.get('artist') or 'N/A',
+            'thumbnail': thumbs[-1]['url'] if thumbs else None,
         })
     return cleaned

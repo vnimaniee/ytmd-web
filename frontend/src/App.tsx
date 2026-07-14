@@ -5,6 +5,7 @@ import { api } from './api/client'
 import LoginPage from './components/LoginPage'
 import SearchBar from './components/SearchBar'
 import ResultsTable from './components/ResultsTable'
+import ArtistResults from './components/ArtistResults'
 import AlbumDetails from './components/AlbumDetails'
 import Tracklist from './components/Tracklist'
 import DownloadControls from './components/DownloadControls'
@@ -16,6 +17,11 @@ export default function App() {
   const setAuthed = useStore((s) => s.setAuthed)
   const error = useStore((s) => s.error)
   const setError = useStore((s) => s.setError)
+  const mode = useStore((s) => s.mode)
+  const selectedArtistId = useStore((s) => s.selectedArtistId)
+  const setSelectedArtistId = useStore((s) => s.setSelectedArtistId)
+  const setResults = useStore((s) => s.setResults)
+  const setAlbum = useStore((s) => s.setAlbum)
   const [versions, setVersions] = useState<Record<string, string | null> | null>(null)
 
   useEffect(() => {
@@ -72,7 +78,25 @@ export default function App() {
       <main className="layout">
         <section className="left panel">
           <SearchBar />
-          <ResultsTable />
+          {mode === 'artist' && !selectedArtistId ? (
+            <ArtistResults />
+          ) : (
+            <>
+              {mode === 'artist' && selectedArtistId && (
+                <button
+                  className="btn-ghost back-artists"
+                  onClick={() => {
+                    setSelectedArtistId(null)
+                    setResults([])
+                    setAlbum(null, null)
+                  }}
+                >
+                  {t('artist.backToList')}
+                </button>
+              )}
+              <ResultsTable />
+            </>
+          )}
         </section>
         <section className="right panel">
           <AlbumDetails />

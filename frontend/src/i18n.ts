@@ -15,9 +15,19 @@ const resources = {
       },
       search: {
         placeholder: 'Album name, or paste a YT Music link / ID...',
+        artistPlaceholder: 'Artist name...',
         button: 'Search',
         searching: 'Searching...',
         resolveError: 'Could not load an album from that link or ID.',
+        modeAlbum: 'Albums',
+        modeArtist: 'Artists',
+        singleHint:
+          "Single-track singles may not show up in album search — try the 'Artists' tab or paste a link / ID.",
+      },
+      artist: {
+        backToList: '← Artists',
+        empty: 'No artists found.',
+        discographyOf: 'Releases by {{name}}',
       },
       table: { title: 'Title', artist: 'Artist', year: 'Year', type: 'Type', duration: 'Duration' },
       album: {
@@ -57,9 +67,19 @@ const resources = {
       },
       search: {
         placeholder: '앨범 이름, 또는 YT Music 링크 / ID 붙여넣기...',
+        artistPlaceholder: '아티스트 이름...',
         button: '검색',
         searching: '검색 중...',
         resolveError: '해당 링크 또는 ID에서 앨범을 불러올 수 없습니다.',
+        modeAlbum: '앨범',
+        modeArtist: '아티스트',
+        singleHint:
+          "트랙 1개짜리 싱글은 앨범 검색에 안 나올 수 있어요. '아티스트' 검색이나 링크 / ID 붙여넣기를 이용하세요.",
+      },
+      artist: {
+        backToList: '← 아티스트 목록',
+        empty: '아티스트를 찾을 수 없습니다.',
+        discographyOf: '{{name}}의 음반',
       },
       table: { title: '제목', artist: '아티스트', year: '연도', type: '유형', duration: '길이' },
       album: {

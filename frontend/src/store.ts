@@ -8,6 +8,13 @@ export interface SearchResult {
   type: string
 }
 
+export type SearchMode = 'album' | 'artist'
+export interface ArtistResult {
+  browseId: string
+  name: string
+  thumbnail: string | null
+}
+
 export interface Thumbnail { url: string; width?: number; height?: number }
 export interface Artist { name: string; id?: string | null }
 export interface Track { title: string; artists?: Artist[] | null; duration?: string | null }
@@ -39,8 +46,19 @@ interface AppState {
   lang: string // ytmusicapi search language
   setLang: (l: string) => void
 
+  // 'album' searches releases directly; 'artist' searches artists, then their
+  // discography (which surfaces 1-track singles that album search omits).
+  mode: SearchMode
+  setMode: (m: SearchMode) => void
+
   results: SearchResult[]
   setResults: (r: SearchResult[]) => void
+
+  artists: ArtistResult[]
+  setArtists: (a: ArtistResult[]) => void
+
+  selectedArtistId: string | null
+  setSelectedArtistId: (id: string | null) => void
 
   loadingAlbum: boolean
   setLoadingAlbum: (v: boolean) => void
@@ -75,8 +93,17 @@ export const useStore = create<AppState>((set) => ({
   lang: defaultLang,
   setLang: (l) => set({ lang: l }),
 
+  mode: 'album',
+  setMode: (m) => set({ mode: m }),
+
   results: [],
   setResults: (r) => set({ results: r }),
+
+  artists: [],
+  setArtists: (a) => set({ artists: a }),
+
+  selectedArtistId: null,
+  setSelectedArtistId: (id) => set({ selectedArtistId: id }),
 
   loadingAlbum: false,
   setLoadingAlbum: (v) => set({ loadingAlbum: v }),
