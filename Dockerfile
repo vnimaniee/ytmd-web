@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- 1) Build the React SPA -------------------------------------------------
-FROM node:20-slim AS frontend
+FROM node:latest AS frontend
 WORKDIR /fe
 COPY frontend/package*.json ./
 RUN npm install
@@ -9,7 +9,7 @@ COPY frontend/ ./
 RUN npm run build                       # -> /fe/dist
 
 # ---- 2) Python runtime ------------------------------------------------------
-FROM python:3.12-slim
+FROM python:slim
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
@@ -20,7 +20,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY backend/requirements.txt ./
-RUN pip install -r requirements.txt
+RUN python3 -m pip install -U pip && pip install -r requirements.txt
 
 COPY backend/app ./app
 # Built SPA served by FastAPI as static files (see app/main.py).

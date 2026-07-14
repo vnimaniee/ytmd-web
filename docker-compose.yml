@@ -1,10 +1,10 @@
 services:
   app:
     build: .
-    image: ytmd-web:${APP_VERSION:-latest}
+    image: ytmd-web:latest
     container_name: ytmd-web
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "${APP_PORT:-8799}:8000"
     env_file: .env
     volumes:
       # Per-job temp working dir. Ephemeral by nature (files are deleted after

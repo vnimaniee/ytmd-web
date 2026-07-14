@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -59,6 +60,23 @@ if settings.cors_origins:
 app.include_router(auth_routes.router)
 app.include_router(search_routes.router, dependencies=[Depends(require_auth)])
 app.include_router(download_routes.router, dependencies=[Depends(require_auth)])
+
+
+def _pkg_version(name: str) -> str | None:
+    try:
+        return pkg_version(name)
+    except PackageNotFoundError:
+        return None
+
+
+@app.get("/api/versions")
+def versions():
+    """Versions of the app and its key backend dependencies (for the UI footer)."""
+    return {
+        "app": __version__,
+        "yt-dlp": _pkg_version("yt-dlp"),
+        "ytmusicapi": _pkg_version("ytmusicapi"),
+    }
 
 
 @app.get("/healthz")

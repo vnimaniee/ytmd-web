@@ -46,6 +46,7 @@ export const api = {
       signalUnauthorized: false,
     }).then((r) => r.json()),
   logout: () => req('/auth/logout', { method: 'POST' }).then((r) => r.json()),
+  versions: () => req('/versions', { signalUnauthorized: false }).then((r) => r.json()),
   languages: () => req('/languages').then((r) => r.json()),
   search: (q: string, lang: string) =>
     req(`/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),

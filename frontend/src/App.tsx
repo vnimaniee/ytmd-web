@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStore } from './store'
 import { api } from './api/client'
@@ -16,12 +16,18 @@ export default function App() {
   const setAuthed = useStore((s) => s.setAuthed)
   const error = useStore((s) => s.error)
   const setError = useStore((s) => s.setError)
+  const [versions, setVersions] = useState<Record<string, string | null> | null>(null)
 
   useEffect(() => {
     api
       .me()
       .then((r) => setAuthed(!!r.authenticated))
       .catch(() => setAuthed(false))
+
+    api
+      .versions()
+      .then(setVersions)
+      .catch(() => setVersions(null))
 
     const onUnauth = () => setAuthed(false)
     window.addEventListener('unauthorized', onUnauth)
@@ -76,6 +82,14 @@ export default function App() {
       </main>
 
       <ProgressModal />
+
+      {versions && (
+        <footer className="footer muted">
+          {versions.app && <span>v{versions.app}</span>}
+          {versions['yt-dlp'] && <span>yt-dlp {versions['yt-dlp']}</span>}
+          {versions.ytmusicapi && <span>ytmusicapi {versions.ytmusicapi}</span>}
+        </footer>
+      )}
     </div>
   )
 }

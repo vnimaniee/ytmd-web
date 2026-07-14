@@ -67,6 +67,17 @@ a:hover { text-decoration: underline; }
 .topbar h1 { font-size: 16px; margin: 0; }
 .topbar-right { display: flex; gap: 10px; align-items: center; }
 
+.footer {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
 .error-banner {
   background: #3a1d20;
   color: #ffb3b9;
