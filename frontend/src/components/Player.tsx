@@ -51,6 +51,32 @@ export default function Player() {
   const playlistId = nowPlaying?.playlistId ?? null
   const trackIndex = nowPlaying?.index ?? null
 
+  // Adjacent track in the current album. Only meaningful while the album that
+  // owns the playing track is still open; otherwise there is no prev/next.
+  const neighbor = (dir: -1 | 1): NowPlaying | null => {
+    if (!nowPlaying) return null
+    const tracks = album?.tracks
+    if (!tracks || album?.audioPlaylistId !== nowPlaying.playlistId) return null
+    const i = nowPlaying.index + dir // 1-based
+    if (i < 1 || i > tracks.length) return null
+    const tr = tracks[i - 1]
+    const artist =
+      tr.artists?.map((a) => a.name).join(', ') ||
+      album?.artists?.map((a) => a.name).join(', ') ||
+      ''
+    return { playlistId: nowPlaying.playlistId, index: i, title: tr.title, artist }
+  }
+
+  const prev = neighbor(-1)
+  const next = neighbor(1)
+
+  // Keep the latest neighbours reachable from the (mount-time) media-session
+  // action handlers without re-registering them on every render.
+  const prevRef = useRef<NowPlaying | null>(null)
+  const nextRef = useRef<NowPlaying | null>(null)
+  prevRef.current = prev
+  nextRef.current = next
+
   // Load + autoplay whenever the selected track changes.
   useEffect(() => {
     const audio = audioRef.current
@@ -76,25 +102,81 @@ export default function Player() {
     }
   }, [playlistId, trackIndex])
 
+  // --- Browser / OS media controls (Media Session API) --------------------
+  // Show what's playing (title, artist, album, art) in Chrome's media hub,
+  // the OS lock screen, keyboard media keys, etc.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    if (!nowPlaying) {
+      navigator.mediaSession.metadata = null
+      return
+    }
+    const sameAlbum = album?.audioPlaylistId === nowPlaying.playlistId
+    const artwork = (sameAlbum ? album?.thumbnails : undefined)
+      ?.filter((th) => th.url)
+      .map((th) => ({
+        src: th.url,
+        sizes: th.width && th.height ? `${th.width}x${th.height}` : undefined,
+        type: '',
+      }))
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: nowPlaying.title,
+      artist: nowPlaying.artist,
+      album: sameAlbum ? album?.title ?? '' : '',
+      artwork: artwork ?? [],
+    })
+  }, [nowPlaying, album])
+
+  // Register action handlers once; they read the latest neighbours via refs.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    const ms = navigator.mediaSession
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(action, handler)
+      } catch {
+        /* action not supported by this browser */
+      }
+    }
+    set('play', () => audioRef.current?.play())
+    set('pause', () => audioRef.current?.pause())
+    set('previoustrack', () => prevRef.current && setNowPlaying(prevRef.current))
+    set('nexttrack', () => nextRef.current && setNowPlaying(nextRef.current))
+    set('seekto', (d) => {
+      const audio = audioRef.current
+      if (audio && typeof d.seekTime === 'number') {
+        audio.currentTime = d.seekTime
+        setCurrent(d.seekTime)
+      }
+    })
+    return () => {
+      ;(['play', 'pause', 'previoustrack', 'nexttrack', 'seekto'] as MediaSessionAction[]).forEach(
+        (a) => set(a, null),
+      )
+    }
+  }, [setNowPlaying])
+
+  // Reflect play/pause state and the playback position in the OS UI.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    navigator.mediaSession.playbackState = nowPlaying ? (playing ? 'playing' : 'paused') : 'none'
+  }, [playing, nowPlaying])
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !('setPositionState' in navigator.mediaSession)) return
+    if (!nowPlaying || !duration || !isFinite(duration)) return
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        position: Math.min(current, duration),
+        playbackRate: 1,
+      })
+    } catch {
+      /* ignore invalid position state */
+    }
+  }, [current, duration, nowPlaying])
+
   if (!nowPlaying) return null
-
-  // Adjacent track in the current album. Only meaningful while the album that
-  // owns the playing track is still open; otherwise there is no prev/next.
-  const neighbor = (dir: -1 | 1): NowPlaying | null => {
-    const tracks = album?.tracks
-    if (!tracks || album?.audioPlaylistId !== nowPlaying.playlistId) return null
-    const i = nowPlaying.index + dir // 1-based
-    if (i < 1 || i > tracks.length) return null
-    const tr = tracks[i - 1]
-    const artist =
-      tr.artists?.map((a) => a.name).join(', ') ||
-      album?.artists?.map((a) => a.name).join(', ') ||
-      ''
-    return { playlistId: nowPlaying.playlistId, index: i, title: tr.title, artist }
-  }
-
-  const prev = neighbor(-1)
-  const next = neighbor(1)
 
   const toggle = () => {
     const audio = audioRef.current
