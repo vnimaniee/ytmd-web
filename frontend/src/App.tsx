@@ -10,6 +10,7 @@ import AlbumDetails from './components/AlbumDetails'
 import Tracklist from './components/Tracklist'
 import DownloadControls from './components/DownloadControls'
 import ProgressModal from './components/ProgressModal'
+import Player from './components/Player'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -106,6 +107,8 @@ export default function App() {
       </main>
 
       <ProgressModal />
+
+      <Player />
 
       {versions && (
         <footer className="footer muted">

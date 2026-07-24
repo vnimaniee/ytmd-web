@@ -15,6 +15,7 @@ from .jobs import job_manager
 from .routes import auth as auth_routes
 from .routes import search as search_routes
 from .routes import download as download_routes
+from .routes import stream as stream_routes
 
 logging.basicConfig(
     level=logging.INFO,
@@ -60,6 +61,7 @@ if settings.cors_origins:
 app.include_router(auth_routes.router)
 app.include_router(search_routes.router, dependencies=[Depends(require_auth)])
 app.include_router(download_routes.router, dependencies=[Depends(require_auth)])
+app.include_router(stream_routes.router, dependencies=[Depends(require_auth)])
 
 
 def _pkg_version(name: str) -> str | None:

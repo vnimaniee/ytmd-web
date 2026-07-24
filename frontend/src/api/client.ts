@@ -65,4 +65,8 @@ export const api = {
   cancel: (jobId: string) => req(`/download/${jobId}/cancel`, { method: 'POST' }).then((r) => r.json()),
   resultUrl: (jobId: string) => `${BASE}/download/${jobId}/result`,
   eventsUrl: (jobId: string) => `${BASE}/download/${jobId}/events`,
+  streamUrl: (playlistId: string, index: number) =>
+    `${BASE}/stream/${encodeURIComponent(playlistId)}/${index}`,
+  streamInfo: (playlistId: string, index: number) =>
+    req(`/stream/${encodeURIComponent(playlistId)}/${index}/info`).then((r) => r.json()),
 }

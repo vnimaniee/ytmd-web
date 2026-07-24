@@ -17,7 +17,21 @@ export interface ArtistResult {
 
 export interface Thumbnail { url: string; width?: number; height?: number }
 export interface Artist { name: string; id?: string | null }
-export interface Track { title: string; artists?: Artist[] | null; duration?: string | null }
+export interface Track {
+  title: string
+  artists?: Artist[] | null
+  duration?: string | null
+}
+
+// Tracks are streamed by (audioPlaylistId, 1-based index) — unauthenticated
+// ytmusicapi returns null per-track videoIds, so we reuse the playlist model
+// the download path already relies on.
+export interface NowPlaying {
+  playlistId: string
+  index: number // 1-based track index within the current album
+  title: string
+  artist: string
+}
 
 export interface AlbumDetails {
   title: string
@@ -77,6 +91,9 @@ interface AppState {
   job: JobState | null
   setJob: (j: JobState | null) => void
 
+  nowPlaying: NowPlaying | null
+  setNowPlaying: (n: NowPlaying | null) => void
+
   error: string | null
   setError: (e: string | null) => void
 }
@@ -124,6 +141,9 @@ export const useStore = create<AppState>((set) => ({
 
   job: null,
   setJob: (j) => set({ job: j }),
+
+  nowPlaying: null,
+  setNowPlaying: (n) => set({ nowPlaying: n }),
 
   error: null,
   setError: (e) => set({ error: e }),
