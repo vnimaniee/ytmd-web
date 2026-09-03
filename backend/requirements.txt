@@ -1,7 +1,7 @@
 fastapi
 uvicorn[standard]
 yt-dlp
-ytmusicapi
+ytmusicapi==1.12.1
 mutagen
 requests
 PyJWT
