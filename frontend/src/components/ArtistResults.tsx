@@ -6,6 +6,7 @@ import { api } from '../api/client'
 export default function ArtistResults() {
   const { t } = useTranslation()
   const artists = useStore((s) => s.artists)
+  const searched = useStore((s) => s.searched)
   const lang = useStore((s) => s.lang)
   const setResults = useStore((s) => s.setResults)
   const setSelectedArtistId = useStore((s) => s.setSelectedArtistId)
@@ -29,7 +30,10 @@ export default function ArtistResults() {
     }
   }
 
-  if (!artists.length) return null
+  if (!artists.length) {
+    if (searched) return <div className="empty-state">{t('search.noResults')}</div>
+    return null
+  }
 
   return (
     <ul className="artist-list">

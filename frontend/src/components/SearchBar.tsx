@@ -16,6 +16,7 @@ export default function SearchBar() {
   const setMode = useStore((s) => s.setMode)
   const setResults = useStore((s) => s.setResults)
   const setArtists = useStore((s) => s.setArtists)
+  const setSearched = useStore((s) => s.setSearched)
   const setSelectedArtistId = useStore((s) => s.setSelectedArtistId)
   const setAlbum = useStore((s) => s.setAlbum)
   const setLoadingAlbum = useStore((s) => s.setLoadingAlbum)
@@ -37,6 +38,7 @@ export default function SearchBar() {
   const clearResults = () => {
     setResults([])
     setArtists([])
+    setSearched(false)
     setSelectedArtistId(null)
     setAlbum(null, null)
   }
@@ -89,6 +91,7 @@ export default function SearchBar() {
         const r = await api.search(value, lang)
         setResults(r.results || [])
       }
+      setSearched(true)
     } catch (e) {
       setError((e as Error).message || 'Search failed')
     } finally {

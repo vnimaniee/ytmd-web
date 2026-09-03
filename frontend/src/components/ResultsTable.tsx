@@ -5,6 +5,7 @@ import { api } from '../api/client'
 export default function ResultsTable() {
   const { t } = useTranslation()
   const results = useStore((s) => s.results)
+  const searched = useStore((s) => s.searched)
   const lang = useStore((s) => s.lang)
   const selectedBrowseId = useStore((s) => s.selectedBrowseId)
   const setAlbum = useStore((s) => s.setAlbum)
@@ -24,6 +25,10 @@ export default function ResultsTable() {
     } finally {
       setLoadingAlbum(false)
     }
+  }
+
+  if (searched && !results.length) {
+    return <div className="empty-state">{t('search.noResults')}</div>
   }
 
   return (

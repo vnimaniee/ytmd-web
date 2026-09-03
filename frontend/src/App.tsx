@@ -113,8 +113,24 @@ export default function App() {
       {versions && (
         <footer className="footer muted">
           {versions.app && <span>v{versions.app}</span>}
-          {versions['yt-dlp'] && <span>yt-dlp {versions['yt-dlp']}</span>}
-          {versions.ytmusicapi && <span>ytmusicapi {versions.ytmusicapi}</span>}
+          {versions['yt-dlp'] && (
+            <a
+              href="https://pypi.org/project/yt-dlp/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              yt-dlp {versions['yt-dlp']}
+            </a>
+          )}
+          {versions.ytmusicapi && (
+            <a
+              href="https://pypi.org/project/ytmusicapi/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ytmusicapi {versions.ytmusicapi}
+            </a>
+          )}
         </footer>
       )}
     </div>

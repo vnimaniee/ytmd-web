@@ -71,6 +71,11 @@ interface AppState {
   artists: ArtistResult[]
   setArtists: (a: ArtistResult[]) => void
 
+  // True once a query has actually completed, so an empty list can be shown as
+  // "no results" instead of the untouched initial state.
+  searched: boolean
+  setSearched: (v: boolean) => void
+
   selectedArtistId: string | null
   setSelectedArtistId: (id: string | null) => void
 
@@ -118,6 +123,9 @@ export const useStore = create<AppState>((set) => ({
 
   artists: [],
   setArtists: (a) => set({ artists: a }),
+
+  searched: false,
+  setSearched: (v) => set({ searched: v }),
 
   selectedArtistId: null,
   setSelectedArtistId: (id) => set({ selectedArtistId: id }),
