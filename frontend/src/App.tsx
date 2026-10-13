@@ -112,7 +112,15 @@ export default function App() {
 
       {versions && (
         <footer className="footer muted">
-          {versions.app && <span>v{versions.app}</span>}
+          {versions.app && (
+            <a
+              href="https://github.com/vnimaniee/ytmd-web"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              v{versions.app}
+            </a>
+          )}
           {versions['yt-dlp'] && (
             <a
               href="https://pypi.org/project/yt-dlp/"
