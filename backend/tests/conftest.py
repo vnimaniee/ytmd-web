@@ -4,13 +4,16 @@ from tempfile import TemporaryDirectory
 import pytest
 from fastapi.testclient import TestClient
 
+from app.passwords import hash_password
+
 
 # Configure the app before importing it: tests must never use real credentials
 # or create jobs in the developer's configured data directory.
 _data_dir = TemporaryDirectory(prefix="ytmd-tests-")
 os.environ.update(
     APP_USERNAME="test-user",
-    APP_PASSWORD="test-password",
+    APP_PASSWORD_HASH=hash_password("test-password"),
+    APP_PASSWORD="legacy-test-password",
     SECRET_KEY="test-signing-key-that-is-at-least-32-bytes-long",
     TOKEN_TTL_HOURS="1",
     COOKIE_SECURE="false",

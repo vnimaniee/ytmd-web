@@ -36,12 +36,56 @@ Copy `.env.example` to `.env` and edit:
 | --- | --- | --- |
 | `APP_PORT` | `8799` | host port used by Docker Compose |
 | `APP_IMAGE` | `ytmd-web:latest` | optional GHCR image tag for Compose; see below |
-| `APP_USERNAME` / `APP_PASSWORD` | `admin` / `change-me` | login credentials — **change these** |
+| `APP_USERNAME` | `admin` | login username |
+| `APP_PASSWORD_HASH` | unset | preferred: Argon2id password hash; overrides `APP_PASSWORD` |
+| `APP_PASSWORD` | `change-me` | legacy plaintext fallback when no hash is configured — **change this** |
 | `SECRET_KEY` | (placeholder) | cookie signing key; set a long random value (`openssl rand -hex 32`) |
 | `TOKEN_TTL_HOURS` | `24` | login session lifetime |
 | `COOKIE_SECURE` | `false` | set `true` when serving over HTTPS |
 | `MAX_CONCURRENT_DOWNLOADS` | `2` | parallel download jobs |
 | `JOB_TTL_MINUTES` | `60` | abandoned-job cleanup window |
+
+### Store a password hash
+
+With the backend dependencies installed and its virtual environment activated,
+run from `backend/`:
+
+```bash
+python -m app.passwords
+```
+
+For Docker, after building or pulling an image that includes hash support, run
+from the repository root in an interactive terminal:
+
+```bash
+docker compose run --rm --no-deps app python -m app.passwords
+```
+
+Enter the password twice at the hidden prompts. The command prints an
+`APP_PASSWORD_HASH='...'` line containing the complete Argon2id hash, random
+salt and parameters. Paste that line into `.env` and remove `APP_PASSWORD`.
+Keep the single quotes: they preserve the hash's `$` characters under
+[Docker Compose's .env rules](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/#env-file-syntax).
+The command does not edit `.env` and can run before valid login settings exist.
+Hashes use [argon2-cffi's Argon2id defaults](https://argon2-cffi.readthedocs.io/en/stable/api.html#argon2.PasswordHasher).
+
+Continue entering the original password on the login screen. When a hash is
+configured, only that hash is used; the plaintext password is ignored, even if
+it remains in the environment. An empty, malformed or non-Argon2id hash stops
+startup instead of falling back to plaintext. Existing installations that leave
+`APP_PASSWORD_HASH` unset continue to use `APP_PASSWORD`.
+
+At startup, the server logs one warning when plaintext authentication is used,
+or when an explicit `APP_PASSWORD` setting remains alongside a hash. Hash-only
+configuration produces no password warning. These warnings appear only in server
+logs and never include the password or hash value.
+
+After editing `.env`, restart the local backend or recreate the Docker container
+so the updated environment is loaded:
+
+```bash
+docker compose up -d --force-recreate app
+```
 
 ## Run with Docker (recommended)
 
@@ -91,7 +135,8 @@ sees one origin and the auth cookie works.
 cd backend
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-# minimal env for dev:
+# Minimal legacy env for local development; use APP_PASSWORD_HASH as above
+# to avoid storing the password in plaintext:
 export APP_USERNAME=admin APP_PASSWORD=admin SECRET_KEY=dev-secret   # Windows: $env:NAME='...'
 uvicorn app.main:app --reload --port 8000
 ```
@@ -114,7 +159,8 @@ python -m pip check
 python -m pytest
 ```
 
-The pytest suite checks authentication, protected routes, localized search and
+The pytest suite checks Argon2id authentication, legacy password compatibility,
+hash configuration and generation, protected routes, localized search and
 link parsing, download validation and progress, cancellation and failures,
 track-to-metadata mapping, filename collisions, and file/ZIP delivery. Streaming
 tests cover Range forwarding, expired-URL retries, cache expiry, upstream errors
@@ -156,7 +202,7 @@ python scripts/smoke_test.py ytmd-web:test
 ```
 
 The script starts an isolated container on a temporary localhost port, checks
-`/healthz`, the built SPA and its assets, authentication, API routing, and ffmpeg,
+`/healthz`, the built SPA and its assets, Argon2id authentication, API routing, and ffmpeg,
 then removes the container. It needs no Python packages and does not publish an image.
 
 ## Backend dependencies

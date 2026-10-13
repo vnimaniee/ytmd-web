@@ -56,6 +56,13 @@ def check_http(base_url):
         except HTTPError as error:
             assert error.code == expected_status
 
+    for password in ("wrong-password", "change-me"):
+        try:
+            with request("/api/auth/login", {"username": "smoke-user", "password": password}):
+                raise AssertionError("Incorrect/default plaintext password was accepted")
+        except HTTPError as error:
+            assert error.code == 401
+
     with request("/api/auth/login", {"username": "smoke-user", "password": "smoke-password"}) as response:
         assert json.load(response)["username"] == "smoke-user"
         assert "HttpOnly" in response.headers["Set-Cookie"]
@@ -71,13 +78,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image")
     image = parser.parse_args().image
+    # Generate a test-only hash inside the image so this host script stays
+    # stdlib-only and exercises the exact Argon2 implementation being shipped.
+    password_hash = docker(
+        "run", "--rm", "--network", "none", image, "python", "-c",
+        "from app.passwords import hash_password; print(hash_password('smoke-password'))",
+        capture_output=True,
+    ).stdout.strip()
     container = "ytmd-smoke-" + uuid.uuid4().hex[:12]
     try:
         docker(
             "run", "--detach", "--name", container,
             "--publish", "127.0.0.1::8000",
             "--env", "APP_USERNAME=smoke-user",
-            "--env", "APP_PASSWORD=smoke-password",
+            "--env", "APP_PASSWORD_HASH=" + password_hash,
             "--env", "SECRET_KEY=smoke-test-key-at-least-32-bytes-long",
             "--env", "COOKIE_SECURE=false", image,
             stdout=subprocess.DEVNULL,
@@ -85,7 +99,7 @@ def main():
         address = docker("port", container, "8000/tcp", capture_output=True).stdout.strip()
         check_http("http://" + address)
         docker("exec", container, "ffmpeg", "-version", stdout=subprocess.DEVNULL)
-        print("Container smoke test passed: health, SPA assets, auth, API routing and ffmpeg.")
+        print("Container smoke test passed: health, SPA assets, Argon2id auth, API routing and ffmpeg.")
     except Exception:
         subprocess.run(["docker", "logs", container], check=False)
         raise

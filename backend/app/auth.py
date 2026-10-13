@@ -1,7 +1,8 @@
 """Lightweight single-user auth: id/pw -> signed JWT in an httpOnly cookie.
 
-Credentials come from env (APP_USERNAME / APP_PASSWORD). This is deliberately
-minimal — suitable for a home server behind HTTPS, not for public multi-user use.
+Credentials come from env (APP_USERNAME / APP_PASSWORD_HASH, with APP_PASSWORD
+as a legacy fallback when no hash is configured). This is deliberately minimal
+— suitable for a home server behind HTTPS, not for public multi-user use.
 """
 import hmac
 import time
@@ -11,6 +12,7 @@ import jwt
 from fastapi import HTTPException, Request, Response, status
 
 from .config import settings
+from .passwords import verify_password
 
 logger = logging.getLogger(__name__)
 
@@ -19,8 +21,14 @@ ALGORITHM = "HS256"
 
 
 def verify_credentials(username: str, password: str) -> bool:
-    user_ok = hmac.compare_digest(username or "", settings.app_username)
-    pass_ok = hmac.compare_digest(password or "", settings.app_password)
+    try:
+        user_ok = hmac.compare_digest((username or "").encode("utf-8"), settings.app_username.encode("utf-8"))
+        if settings.app_password_hash is not None:
+            pass_ok = verify_password(password or "", settings.app_password_hash.get_secret_value())
+        else:
+            pass_ok = hmac.compare_digest((password or "").encode("utf-8"), settings.app_password.encode("utf-8"))
+    except UnicodeError:
+        return False
     return user_ok and pass_ok
 
 

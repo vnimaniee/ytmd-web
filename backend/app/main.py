@@ -39,6 +39,17 @@ async def lifespan(app: FastAPI):
 
     task = asyncio.create_task(sweeper())
     logger.info(f"YT Music Downloader Web v{__version__} started")
+    if settings.app_password_hash is None:
+        logger.warning(
+            "Plaintext password authentication is enabled. Set APP_PASSWORD_HASH "
+            "to an Argon2id hash and remove APP_PASSWORD from your configuration."
+        )
+    elif "app_password" in settings.model_fields_set:
+        # Ignore the legacy default when only a hash was explicitly configured.
+        logger.warning(
+            "APP_PASSWORD_HASH is configured, but plaintext APP_PASSWORD is still set. "
+            "Remove APP_PASSWORD from your configuration."
+        )
     try:
         yield
     finally:
