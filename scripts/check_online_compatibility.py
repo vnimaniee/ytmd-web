@@ -3,6 +3,7 @@
 Run from the repository root with the backend environment activated:
     python scripts/check_online_compatibility.py
 
+Use --skip-audio-extraction for searches, album metadata and links only.
 This is intentionally outside pytest discovery and the release workflow.
 """
 import argparse
@@ -70,8 +71,9 @@ def check_stream(playlist_id, track_index):
     return metadata  # Keep expiring media URLs and request headers out of reports.
 
 
-def run_checks(query, album_url, languages, track_index):
+def run_checks(query, album_url, languages, track_index, *, skip_audio_extraction=False):
     report = {
+        "scope": "metadata-only" if skip_audio_extraction else "full",
         "python": platform.python_version(),
         "packages": {name: version(name) for name in ("ytmusicapi", "yt-dlp", "requests")},
         "checks": [],
@@ -99,11 +101,21 @@ def run_checks(query, album_url, languages, track_index):
         if album and playlist_id is None:
             playlist_id = album["playlistId"]
 
-    if playlist_id:
+    if skip_audio_extraction:
+        reason = "Excluded by --skip-audio-extraction; audio playback/download compatibility was not checked"
+        report["checks"].append({"name": "audio URL extraction", "status": "skipped", "reason": reason})
+        print(f"SKIP audio URL extraction: {reason}", flush=True)
+    elif playlist_id:
         record("audio URL extraction", lambda: check_stream(playlist_id, track_index))
     else:
         report["checks"].append({"name": "audio URL extraction", "status": "skipped", "error": "No album lookup succeeded"})
-    report["ok"] = all(check["status"] == "passed" for check in report["checks"])
+    # Only the explicitly excluded stage is exempt from the success condition.
+    # All requested checks, including blocked/skipped ones, must pass.
+    report["ok"] = all(
+        check["status"] == "passed"
+        for check in report["checks"]
+        if not (skip_audio_extraction and check["name"] == "audio URL extraction")
+    )
     return report
 
 
@@ -112,7 +124,8 @@ def main(argv=None):
     parser.add_argument("--query", default=DEFAULT_QUERY, help="Shared album/artist search query (usually an artist name)")
     parser.add_argument("--album-url", default=DEFAULT_ALBUM_URL, help="Public YouTube Music album link or ID")
     parser.add_argument("--languages", default="en,ko", help="Comma-separated ytmusicapi language codes")
-    parser.add_argument("--track-index", type=int, default=1, help="One-based album track to extract, without downloading")
+    parser.add_argument("--track-index", type=int, default=1, help="One-based album track to validate and optionally extract, without downloading")
+    parser.add_argument("--skip-audio-extraction", action="store_true", help="Check searches, album metadata and links only; explicitly report audio extraction as skipped")
     parser.add_argument("--report", type=Path, help="Optional JSON report path")
     args = parser.parse_args(argv)
     languages = list(dict.fromkeys(item.strip() for item in args.languages.split(",") if item.strip()))
@@ -121,7 +134,10 @@ def main(argv=None):
     if not args.query.strip() or not args.album_url.strip() or args.track_index < 1:
         parser.error("Supply a nonempty query/album URL and a positive track index")
 
-    report = run_checks(args.query, args.album_url, languages, args.track_index)
+    report = run_checks(
+        args.query, args.album_url, languages, args.track_index,
+        skip_audio_extraction=args.skip_audio_extraction,
+    )
     rendered = json.dumps(report, indent=2, ensure_ascii=True)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

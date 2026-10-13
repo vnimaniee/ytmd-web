@@ -185,24 +185,34 @@ these defaults. Manual workflow inputs let you change the query, album URL/ID,
 languages and one-based track index.
 The query is shared by album and artist searches, so an artist name works best.
 
-The check exercises real album/artist searches and normalization, album lookup,
-playlist-link resolution, and the production yt-dlp audio URL extractor. It calls
-`extract_info(download=False)` and does not fetch the returned audio URL or run
-ffmpeg. Results include package versions and per-stage failures in the run logs
-and GitHub job summary. The live-check step has a five-minute timeout.
+Both push and manual GitHub runs exercise real album/artist searches and
+normalization, album lookup and playlist-link resolution. They explicitly pass
+`--skip-audio-extraction` because YouTube bot checks can block audio extraction
+on GitHub runners independently of the deployment environment. The JSON report
+has `scope: "metadata-only"`, and the excluded audio stage is marked `skipped`
+with a reason in both the report and logs. A successful GitHub run validates
+only the selected metadata checks, not audio playback or downloads. Package
+versions, failures and the limited scope also appear in the GitHub job summary.
+The live-check step has a five-minute timeout.
 
-To run the same check locally, activate the backend virtual environment and run
-this from the repository root:
+For the full check, run the script manually on your local machine or service
+host, with the backend virtual environment activated, from the repository root.
+By default it also exercises the production yt-dlp audio URL extractor with
+`extract_info(download=False)`; it does not fetch the audio URL or run ffmpeg:
 
 ```bash
 python scripts/check_online_compatibility.py
 # Optional overrides:
 python scripts/check_online_compatibility.py --query "Daft Punk" --languages en,ko --track-index 2
+# Match the metadata-only scope used by GitHub:
+python scripts/check_online_compatibility.py --skip-audio-extraction
 ```
 
 Use `--album-url` to override the public album link and `--report PATH` to save
-JSON diagnostics. Missing search results, lookup errors or an unusable audio URL
-produce a nonzero exit code. Network failures, rate limits, region restrictions
+JSON diagnostics. Full checks report `scope: "full"`. Missing search results,
+lookup errors or a failed/unusable audio URL extraction in a full check produce
+a nonzero exit code. Explicitly excluding audio extraction never suppresses
+search or lookup failures. Network failures, rate limits, region restrictions
 or YouTube bot checks can also cause failures; inspect the failed stage and
 repeat manually when appropriate. These failures never block GHCR publishing.
 The ordinary pytest suite tests the checker itself using mocks and retains its

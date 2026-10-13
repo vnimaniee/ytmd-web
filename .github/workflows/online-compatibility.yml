@@ -21,7 +21,7 @@ on:
         required: true
         type: string
       track_index:
-        description: One-based album track to extract (no media download)
+        description: One-based album track metadata to validate (no audio extraction)
         default: '1'
         required: true
         type: string
@@ -51,7 +51,7 @@ jobs:
         run: |
           python -m pip install -r backend/requirements.txt
           python -m pip check
-      - name: Check searches, album links and audio extraction
+      - name: Check searches, album metadata and links
         timeout-minutes: 5
         env:
           ONLINE_QUERY: ${{ inputs.query || 'Daft Punk' }}
@@ -60,6 +60,7 @@ jobs:
           ONLINE_TRACK_INDEX: ${{ inputs.track_index || '1' }}
         run: |
           python scripts/check_online_compatibility.py \
+            --skip-audio-extraction \
             --query "$ONLINE_QUERY" \
             --album-url "$ONLINE_ALBUM_URL" \
             --languages "$ONLINE_LANGUAGES" \
@@ -75,6 +76,9 @@ jobs:
           report = Path(os.environ['RUNNER_TEMP']) / 'online-check.json'
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
               summary.write('## Online compatibility check\n\n')
+              summary.write('Scope: searches, album metadata and links only. '
+                            'Audio URL extraction is excluded on GitHub runners; '
+                            'this run does not verify audio playback or downloads.\n\n')
               if report.exists():
                   summary.write('```json\n' + report.read_text(encoding='utf-8') + '```\n')
               else:
