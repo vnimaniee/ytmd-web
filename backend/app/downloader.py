@@ -118,6 +118,7 @@ def run_download(job, playlist_id, track_indices, audio_format, album_details=No
 
     Intended to be run in a worker thread (asyncio.to_thread). Updates
     job.percent / job.label as it goes and sets job.status + job.files at the end.
+    Publish terminal status last, after all final event/result fields are ready.
     Raises nothing on cancel/error — instead sets job.status accordingly.
     """
     final_dir = Path(job.out_dir)
@@ -222,18 +223,18 @@ def run_download(job, playlist_id, track_indices, audio_format, album_details=No
                 [p for p in final_dir.iterdir() if p.suffix.lower() in AUDIO_EXTS]
             )
             job.percent = 100
-            job.status = "done"
             job.label = f"Successfully downloaded {len(job.files)} track(s)!"
             logging.info(job.label)
+            job.status = "done"
 
         except CancelledError:
             logging.info("Download was cancelled by the user.")
-            job.status = "cancelled"
             job.label = "Download cancelled."
+            job.status = "cancelled"
         except Exception:
             import traceback
             tb = traceback.format_exc()
             logging.error(f"An error occurred during processing:\n{tb}")
-            job.status = "error"
             job.error = tb
             job.label = "An error occurred during processing."
+            job.status = "error"

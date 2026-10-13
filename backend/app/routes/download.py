@@ -64,14 +64,20 @@ async def events(job_id: str):
             j = job_manager.get(job_id)
             if not j:
                 break
-            snapshot = (j.percent, j.label, j.status)
+            # The worker publishes terminal status after its final fields.
+            # Read that marker first so older fields cannot accompany a newer
+            # terminal status when the worker finishes during this snapshot.
+            status = j.status
+            snapshot = (j.percent, j.label, status)
             if snapshot != last:
                 last = snapshot
-                payload = {"percent": j.percent, "label": j.label, "status": j.status}
-                if j.status == "error":
+                payload = {"percent": snapshot[0], "label": snapshot[1], "status": snapshot[2]}
+                if snapshot[2] == "error":
                     payload["error"] = j.error
                 yield f"data: {json.dumps(payload)}\n\n"
-            if j.status in ("done", "error", "cancelled"):
+            # The worker can finish while a yielded event is being sent. Only
+            # close after the terminal snapshot itself has reached the client.
+            if snapshot[2] in ("done", "error", "cancelled"):
                 break
             await asyncio.sleep(0.25)
 

@@ -1,0 +1,81 @@
+name: Online YouTube compatibility
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      query:
+        description: Album and artist search query
+        default: Daft Punk
+        required: true
+        type: string
+      album_url:
+        description: Public YouTube Music album URL or ID
+        default: https://music.youtube.com/playlist?list=OLAK5uy_kNhM2yaBTOVwrcZJepB1C9P3-n5_Sfy5c
+        required: true
+        type: string
+      languages:
+        description: Comma-separated language codes
+        default: en,ko
+        required: true
+        type: string
+      track_index:
+        description: One-based album track to extract (no media download)
+        default: '1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online-compatibility-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  online:
+    name: Check live YouTube responses
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install -r backend/requirements.txt
+          python -m pip check
+      - name: Check searches, album links and audio extraction
+        timeout-minutes: 5
+        env:
+          ONLINE_QUERY: ${{ inputs.query || 'Daft Punk' }}
+          ONLINE_ALBUM_URL: ${{ inputs.album_url || 'https://music.youtube.com/playlist?list=OLAK5uy_kNhM2yaBTOVwrcZJepB1C9P3-n5_Sfy5c' }}
+          ONLINE_LANGUAGES: ${{ inputs.languages || 'en,ko' }}
+          ONLINE_TRACK_INDEX: ${{ inputs.track_index || '1' }}
+        run: |
+          python scripts/check_online_compatibility.py \
+            --query "$ONLINE_QUERY" \
+            --album-url "$ONLINE_ALBUM_URL" \
+            --languages "$ONLINE_LANGUAGES" \
+            --track-index "$ONLINE_TRACK_INDEX" \
+            --report "$RUNNER_TEMP/online-check.json"
+      - name: Write diagnostic summary
+        if: always()
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+
+          report = Path(os.environ['RUNNER_TEMP']) / 'online-check.json'
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write('## Online compatibility check\n\n')
+              if report.exists():
+                  summary.write('```json\n' + report.read_text(encoding='utf-8') + '```\n')
+              else:
+                  summary.write('No report was produced. Check installation, timeout or execution logs.\n')

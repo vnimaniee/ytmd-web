@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
 
 # ---- 1) Build the React SPA -------------------------------------------------
-FROM node:latest AS frontend
+FROM node:24-bookworm-slim AS frontend
 WORKDIR /fe
 COPY frontend/package*.json ./
-RUN npm install
+RUN npm ci
 COPY frontend/ ./
 RUN npm run build                       # -> /fe/dist
 
 # ---- 2) Python runtime ------------------------------------------------------
-FROM python:slim
+FROM python:3.14-slim-bookworm
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 

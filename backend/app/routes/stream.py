@@ -38,6 +38,22 @@ _url_cache: dict[str, tuple[str, dict, dict, float]] = {}
 _cache_lock = threading.Lock()
 
 
+class _UpstreamStreamingResponse(StreamingResponse):
+    """Own the upstream connection for the whole ASGI response lifetime."""
+
+    def __init__(self, content, upstream, **kwargs):
+        super().__init__(content, **kwargs)
+        self.upstream = upstream
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # A sync body generator's finally may run much later on disconnect,
+            # or never start if the client leaves before the first audio chunk.
+            self.upstream.close()
+
+
 def _meta_from(fmt: dict) -> dict:
     """Extract the display-worthy audio properties from a yt-dlp format/entry."""
     abr = fmt.get("abr") or fmt.get("tbr")
@@ -159,8 +175,6 @@ def stream(playlist_id: str, index: int, request: Request):
         except Exception:
             # Client disconnect / upstream reset — nothing to recover, just stop.
             pass
-        finally:
-            resp.close()
 
     relay_headers = {"Accept-Ranges": "bytes"}
     for h in ("Content-Range", "Content-Length"):
@@ -168,8 +182,9 @@ def stream(playlist_id: str, index: int, request: Request):
             relay_headers[h] = resp.headers[h]
 
     media_type = resp.headers.get("Content-Type", "audio/webm")
-    return StreamingResponse(
+    return _UpstreamStreamingResponse(
         body(),
+        upstream=resp,
         status_code=resp.status_code,  # 206 when a Range was requested, else 200
         headers=relay_headers,
         media_type=media_type,

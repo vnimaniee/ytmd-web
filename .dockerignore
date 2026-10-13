@@ -1,20 +1,29 @@
 # Python
 **/__pycache__/
 **/*.pyc
+**/.pytest_cache/
 backend/.venv/
 backend/venv/
 
 # Node / frontend build artifacts
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
+backend/tests/
+frontend/src/**/*.test.ts
+frontend/src/**/*.test.tsx
+frontend/vitest.config.ts
 
 # Runtime data & secrets
 data/
 .env
+.env.*
 
 # Git / IDE
 .git/
 .gitignore
+.github/
+scripts/
 .vscode/
 .idea/
 **/*.md

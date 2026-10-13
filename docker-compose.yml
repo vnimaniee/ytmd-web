@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: ytmd-web:latest
+    image: ${APP_IMAGE:-ytmd-web:latest}
     container_name: ytmd-web
     ports:
       - "${APP_PORT:-8799}:8000"
