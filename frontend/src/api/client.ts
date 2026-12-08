@@ -58,6 +58,7 @@ export const api = {
     ),
   album: (browseId: string, lang: string) =>
     req(`/album/${encodeURIComponent(browseId)}?lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
+  artUrl: (url: string) => `${BASE}/art?url=${encodeURIComponent(url)}`,
   resolve: (url: string, lang: string) =>
     req(`/resolve?url=${encodeURIComponent(url)}&lang=${encodeURIComponent(lang)}`).then((r) => r.json()),
   startDownload: (body: unknown) =>

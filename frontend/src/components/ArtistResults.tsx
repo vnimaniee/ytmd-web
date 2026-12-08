@@ -44,7 +44,13 @@ export default function ArtistResults() {
           onClick={() => openArtist(a.browseId)}
         >
           {a.thumbnail ? (
-            <img src={a.thumbnail} alt="" className="artist-thumb" loading="lazy" />
+            <img
+              src={api.artUrl(a.thumbnail)}
+              alt=""
+              className="artist-thumb"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
           ) : (
             <span className="artist-thumb placeholder" aria-hidden="true" />
           )}

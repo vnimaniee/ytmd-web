@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { api } from '../api/client'
 import { useStore } from '../store'
 
 // Quality presets for the album art. Google's image CDN serves a resized
@@ -22,11 +23,18 @@ export default function AlbumDetails() {
   const album = useStore((s) => s.album)
   const loading = useStore((s) => s.loadingAlbum)
   const [quality, setQuality] = useState<string>('high')
+  const [imgError, setImgError] = useState<boolean>(false)
+
+  const thumbs = (album?.thumbnails || []).filter((th) => th.url)
+  const art = thumbs.length ? thumbs[thumbs.length - 1].url : null
+
+  useEffect(() => {
+    setImgError(false)
+  }, [art])
 
   if (loading) return <div className="album-details center muted">{t('album.loading')}</div>
   if (!album) return <div className="album-details center muted">{t('album.selectPrompt')}</div>
 
-  const art = album.thumbnails?.length ? album.thumbnails[album.thumbnails.length - 1].url : null
   const artists = (album.artists || []).map((a) => a.name).join(', ')
   const playlistUrl = album.audioPlaylistId
     ? `https://youtube.com/playlist?list=${album.audioPlaylistId}`
@@ -35,13 +43,19 @@ export default function AlbumDetails() {
   const openArt = () => {
     if (!art) return
     const preset = ART_PRESETS.find((p) => p.key === quality) ?? ART_PRESETS[ART_PRESETS.length - 1]
-    window.open(artUrlAtSize(art, preset.size), '_blank', 'noopener,noreferrer')
+    window.open(api.artUrl(artUrlAtSize(art, preset.size)), '_blank', 'noopener,noreferrer')
   }
 
   return (
     <div className="album-details">
-      {art ? (
-        <img className="album-art" src={art} alt={album.title} />
+      {art && !imgError ? (
+        <img
+          className="album-art"
+          src={api.artUrl(art)}
+          alt={album.title}
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+        />
       ) : (
         <div className="album-art placeholder">{t('album.imageNotAvailable')}</div>
       )}

@@ -1,6 +1,6 @@
 fastapi
 uvicorn[standard]
-yt-dlp==2026.11.23
+yt-dlp==2026.12.6
 ytmusicapi==1.12.4
 mutagen
 requests

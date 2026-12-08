@@ -1,6 +1,9 @@
 import logging
+from urllib.parse import urlparse
 
+import requests
 from fastapi import APIRouter, Query, HTTPException
+from fastapi.responses import Response
 
 from ..youtube_music import (
     search_albums,
@@ -67,6 +70,39 @@ def resolve(url: str = Query(..., min_length=1), lang: str | None = None):
             detail="Could not resolve a YouTube Music album from the input",
         )
     return {"browseId": browse_id}
+
+
+_ALLOWED_ART_HOSTS = ("googleusercontent.com", "ggpht.com", "ytimg.com")
+
+
+def _is_allowed_art_url(url: str) -> bool:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    return any(host == domain or host.endswith(f".{domain}") for domain in _ALLOWED_ART_HOSTS)
+
+
+@router.get("/art")
+def album_art(url: str = Query(..., min_length=1)):
+    """Proxy Google CDN artwork so the browser avoids cross-origin/Referer blocks."""
+    if not _is_allowed_art_url(url):
+        raise HTTPException(status_code=400, detail="Unsupported artwork URL")
+    try:
+        upstream = requests.get(url, timeout=15)
+    except requests.RequestException as e:
+        logger.warning(f"Artwork fetch failed: {e}")
+        raise HTTPException(status_code=502, detail="Failed to fetch artwork")
+    if upstream.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to fetch artwork")
+    content_type = (upstream.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
+    if not content_type.startswith("image/"):
+        raise HTTPException(status_code=502, detail="Upstream did not return an image")
+    return Response(
+        content=upstream.content,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @router.get("/album/{browse_id}")
